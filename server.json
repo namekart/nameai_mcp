@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.name/nameai-mcp",
   "title": "Name.ai MCP Server",
-  "description": "Domain availability search, WHOIS lookup, TLD pricing and registry rules from name.ai. Read-only.",
-  "version": "1.0.1",
+  "description": "Find, buy and sell domain names on name.ai. Sign in with your name.ai account.",
+  "version": "2.0.0",
   "websiteUrl": "https://name.ai/developers",
   "repository": {
     "url": "https://github.com/namekart/nameai_mcp",

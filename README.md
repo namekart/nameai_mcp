@@ -1,73 +1,79 @@
 # nameai-mcp
 
-A remote MCP server exposing a handful of name.ai's public, no-auth-required
-APIs as tools: premium marketplace search with prices, domain search/availability, WHOIS lookup, TLD registration
-pricing, and TLD requirements. See
-[src/nameai_mcp/server.py](src/nameai_mcp/server.py) for the tool definitions
-and [src/nameai_mcp/nameai_client.py](src/nameai_mcp/nameai_client.py) for the
-HTTP client that talks to name.ai.
+Remote MCP server for [name.ai](https://name.ai). It lets Claude and other MCP clients find, buy and sell
+domain names for the signed-in user. It covers the same things as the
+[name.ai API](https://name.ai/developers/api-keys), under the same rules. It does not cover the Partner API.
 
-## Endpoints
+Every tool needs sign-in. The user signs in on name.ai and picks, per area, whether the connection may
+read, write or do nothing.
 
-- `GET /health` — health check.
-- `POST /mcp` (and `GET /mcp` for the SSE stream) — the MCP streamable-http
-  endpoint. This is the URL an MCP client/host connects to.
+## Tools
+
+| Area | Tools |
+|---|---|
+| Lookups | `search_domain`, `search_premium_domains`, `whois_lookup`, `tld_registration_price`, `tld_requirements` |
+| Account | `get_account` |
+| Closeout catalogue | `search_catalogue`, `get_catalogue_domain` |
+| Cart and orders | `get_cart`, `add_to_cart`, `remove_from_cart`, `buy_domain`, `buy_cart`, `get_order` |
+| Requests | `list_backorders`, `create_backorder`, `cancel_backorder`, `list_brokerage_requests`, `get_brokerage_request`, `create_brokerage_request` |
+| Selling | `list_my_listings`, `get_my_listing`, `update_my_listing`, `delist_my_listing`, `relist_my_listing`, `list_my_sales` |
+
+Purchases are paid from the name.ai wallet only. Funds and cards are added on name.ai, never through MCP.
+
+## Code layout
+
+```
+src/nameai_mcp/
+  app.py         web app: /mcp, /health, discovery documents
+  server.py      puts the MCP server together
+  config.py      environment settings
+  auth/          token check (verifier), sign-in settings, scopes
+  tools/         what the model sees: one module per area
+  api/           calls to name.ai: pooled client, errors, one function per endpoint, lookup allowance
+  schemas/       tool input and output types (Pydantic)
+  cleaning.py    tidies lists from the API (pandas)
+  limits.py      limit and cache for search_premium_domains
+  views/         HTML cards for hosts that support MCP Apps
+```
+
+To add a tool: add the call in `api/account.py`, the result type in `schemas/outputs.py`, the function in the
+matching `tools/` module and a line in its `register()`, then a case in `tests/test_tools.py`.
+
+## How a call works
+
+1. No token: `401` with `resource_metadata`, which leads the client to name.ai's OAuth server
+   (dynamic registration, PKCE, `resource` parameter).
+2. The token is checked with name.ai (RFC 7662, kept for 60 s) and must have been issued for this server.
+3. The tool calls the name.ai API with the user's own token plus this server's key. name.ai decides what
+   the user may do.
+
+Reads are retried once. Writes are never retried here. Buying needs an `idempotency_key`, so the client can
+safely repeat a purchase after a timeout.
 
 ## Configuration
 
-- `NAMEAI_API_BASE_URL` — base URL of the name.ai API this server calls.
-  Defaults to `https://name.ai`.
-- `HOST` / `PORT` — bind address for the server itself. Default `0.0.0.0:8000`.
+| Variable | Meaning |
+|---|---|
+| `NAMEAI_API_BASE_URL` | name.ai to call and to sign in with. Default `https://name.ai` |
+| `MCP_PUBLIC_URL` | Public address of this server, without `/mcp`. Default `https://mcp.name.ai` |
+| `MCP_ALLOWED_HOSTS` | Hostnames this server answers to, comma-separated |
+| `OAUTH_INTROSPECTION_SECRET` | Required. Same value as on name.ai |
+| `HOST`, `PORT` | Bind address. Default `0.0.0.0:8000` |
 
-## Local development
+name.ai's `NEXT_PUBLIC_MCP_URL` must be `<MCP_PUBLIC_URL>/mcp`, or it gives this server's tokens no account access.
+
+## Development
 
 ```sh
 uv sync
-uv run uvicorn nameai_mcp.app:app --reload
+OAUTH_INTROSPECTION_SECRET=dev uv run uvicorn nameai_mcp.app:app --reload
+uv run pytest
 ```
-
-## Docker
-
-```sh
-docker build -t nameai-mcp .
-docker run -p 8000:8000 nameai-mcp
-```
-
-The image runs `nameai-mcp` (the `main()` entry point in
-[src/nameai_mcp/\_\_init\_\_.py](src/nameai_mcp/__init__.py)), which reads
-`HOST`/`PORT` from the environment — pass `-e PORT=...` if your platform
-injects a different port.
 
 ## Deploying
 
-Any host that can run the Docker image works. It is deployed through Coolify
-on the Hetzner server and served at **`https://mcp.name.ai/mcp`**
-(streamable-http), with Traefik terminating TLS. The original hostname,
-`https://nameai-mcp.h.namekart.com/mcp`, still routes to the same container, so
-client configs written against it keep working.
+Docker image, stateless, so it can run as more than one container (`limits.py` counts per container).
+`main` is production, `https://mcp.name.ai/mcp`. `stage` is staging. Deploy name.ai first when both change.
 
-`mcp.name.ai` is a DNS-only A record to the Hetzner box. It exists because
-scanners and MCP tooling look for a server at `mcp.<domain>` instead of reading
-the URL out of a manifest — ora's scanner was watched, in this container's own
-access log, never dialling the manifest's `mcpUrl` during a scan. Adding a
-hostname needs two things besides DNS: the domain on the Coolify app, and the
-host appended to `MCP_ALLOWED_HOSTS`, without which the SDK's DNS-rebinding
-guard answers it with 421.
-
-The server calls the public API at `NAMEAI_API_BASE_URL`, default
-`https://name.ai`. Since name.ai moved to Hetzner that resolves to the same
-host this container runs on, so the calls leave the container, reach the
-host's own public IP, and come back in through Traefik. That hairpin works
-here and is left in place deliberately: talking to the API exactly the way an
-outside client would is the point of this server.
-
-Being reachable isn't the same as being discovered — and that part is done.
-`name.ai` advertises this server in four places:
-
-- `https://name.ai/.well-known/mcp.json` — manifest
-- `https://name.ai/.well-known/mcp/server-card.json` — server card
-- `https://name.ai/llms.txt` — in both the endpoint list and the tool guidance
-- the MCP Registry, namespace `ai.name`, domain-verified
-
-All four live in the nameaiv1 repo. If the deployed URL changes, they change
-with it — otherwise agents keep being pointed at the old one.
+name.ai also describes this server in its `/.well-known/mcp.json`, server card, `llms.txt` and developer
+pages. Change them together with the tools.

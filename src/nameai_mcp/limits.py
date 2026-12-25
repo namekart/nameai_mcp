@@ -1,15 +1,9 @@
 """In-process rate limit and response cache for search_premium_domains.
 
-name.ai gives this whole server one bucket (600 listings calls/min). Without
-a limit here, one anonymous caller could use it up for every Claude user.
+name.ai gives this whole server one bucket (600 listings calls/min), so one user must not use it up.
 
-Per-session cap only applies to clients that send `mcp-session-id`. Clients on
-the stateless protocol (Claude Code, checked 2026-11-18: headers carry
-`mcp-method`, no session) get the global cap only. Per-IP is no substitute:
-claude.ai calls all come from Anthropic's IPs.
-
-shortcut: in-memory, so limits and cache are per container and reset on
-deploy. Fine for one Coolify container; move to Redis if it ever scales out.
+shortcut: in-memory, so limits and cache are per container and reset on deploy. Fine for one container;
+move to Redis if it ever scales out.
 """
 
 from __future__ import annotations
@@ -18,7 +12,7 @@ import time
 from collections import OrderedDict
 from typing import Any
 
-PER_SESSION_PER_MIN = 30
+PER_USER_PER_MIN = 30
 GLOBAL_PER_MIN = 300  # half of name.ai's 600/min MCP bucket
 CACHE_TTL_SEC = 300
 CACHE_MAX = 512
@@ -38,14 +32,14 @@ def _hit(key: str, limit: int, now: float) -> bool:
     return True
 
 
-def allow(session_id: str | None, now: float | None = None) -> bool:
-    """True if this call may go to name.ai. Checks the session, then the global cap."""
+def allow(user_id: str, now: float | None = None) -> bool:
+    """True if this call may go to name.ai. Checks the user, then the global cap."""
     now = time.time() if now is None else now
-    if len(_windows) > 10_000:  # drop stale session windows
+    if len(_windows) > 10_000:  # drop stale windows
         minute = int(now // 60)
         for k in [k for k, (m, _) in _windows.items() if m != minute]:
             del _windows[k]
-    if session_id and not _hit(f"s:{session_id}", PER_SESSION_PER_MIN, now):
+    if not _hit(f"u:{user_id}", PER_USER_PER_MIN, now):
         return False
     return _hit("global", GLOBAL_PER_MIN, now)
 
