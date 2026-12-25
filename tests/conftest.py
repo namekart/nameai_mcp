@@ -8,7 +8,6 @@ os.environ.update(
     OAUTH_INTROSPECTION_SECRET="test-server-key",
     NAMEAI_API_BASE_URL="https://name.ai",
     MCP_PUBLIC_URL="https://mcp.name.ai",
-    MCP_ALLOWED_HOSTS="mcp.name.ai",
 )
 
 import httpx  # noqa: E402

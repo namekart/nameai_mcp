@@ -48,6 +48,12 @@ def test_same_query_is_served_from_cache(call, nameai):
     assert len(nameai.calls("GET", PATH)) == 1
 
 
+def test_an_empty_answer_is_not_kept(call, nameai):
+    nameai.on("GET", PATH, {"items": [], "page": {}}, ITEMS)
+    call("search_premium_domains", keyword="pay")
+    assert call("search_premium_domains", keyword="pay")[1]["total"] == 42
+
+
 def test_one_user_cannot_use_up_the_shared_limit(call, nameai):
     for i in range(limits.PER_USER_PER_MIN):
         assert limits.allow("user-1")

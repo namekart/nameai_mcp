@@ -48,6 +48,7 @@ async def buy_cart(
 
     Before calling, show the user every domain and the total from get_cart and get a clear yes. Only the listed
     items are bought. Each name has its own outcome in `items`: some can be delivered and others refunded.
+    A name missing from `items` was not bought or charged: tell the user, and check get_cart for the reason.
     """
     return Order.model_validate(await api.buy_cart(cart_item_ids, idempotency_key))
 

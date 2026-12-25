@@ -56,11 +56,12 @@ safely repeat a purchase after a timeout.
 |---|---|
 | `NAMEAI_API_BASE_URL` | name.ai to call and to sign in with. Default `https://name.ai` |
 | `MCP_PUBLIC_URL` | Public address of this server, without `/mcp`. Default `https://mcp.name.ai` |
-| `MCP_ALLOWED_HOSTS` | Hostnames this server answers to, comma-separated |
+| `MCP_ALLOWED_HOSTS` | Extra hostnames this server answers to, comma-separated. The one in `MCP_PUBLIC_URL` always works |
 | `OAUTH_INTROSPECTION_SECRET` | Required. Same value as on name.ai |
 | `HOST`, `PORT` | Bind address. Default `0.0.0.0:8000` |
 
-name.ai's `NEXT_PUBLIC_MCP_URL` must be `<MCP_PUBLIC_URL>/mcp`, or it gives this server's tokens no account access.
+name.ai's `NEXT_PUBLIC_MCP_URL` must be `<MCP_PUBLIC_URL>/mcp`, and its `OAUTH_ACCOUNT_SCOPES_SINCE`
+must be set, or it gives this server's tokens no account access.
 
 ## Development
 
@@ -68,6 +69,7 @@ name.ai's `NEXT_PUBLIC_MCP_URL` must be `<MCP_PUBLIC_URL>/mcp`, or it gives this
 uv sync
 OAUTH_INTROSPECTION_SECRET=dev uv run uvicorn nameai_mcp.app:app --reload
 uv run pytest
+uv run python scripts/e2e.py https://<stage-host>/mcp   # signs in like a real client
 ```
 
 ## Deploying

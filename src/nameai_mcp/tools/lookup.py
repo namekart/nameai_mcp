@@ -96,7 +96,8 @@ async def search_premium_domains(
         if not limits.allow(client.user_id()):
             raise ToolError("Too many marketplace searches right now. Try again in a minute.")
         data = await api.market_listings(params)
-        limits.cache_put(cache_key, data)
+        if data.get("items"):  # name.ai also answers an empty list when its search is down
+            limits.cache_put(cache_key, data)
     page = data.get("page") or {}
     return MarketResults(
         query={k: v for k, v in params.items() if k != "limit"},

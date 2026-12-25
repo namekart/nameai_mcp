@@ -60,11 +60,12 @@ async def _buy(body: dict[str, Any], idempotency_key: str) -> dict:
             headers={"idempotency-key": idempotency_key},
             timeout=_BUY_TIMEOUT,
         )
-    except NameAIAPIError:
-        raise
     except ToolError as exc:
+        # A clear answer from name.ai (refused, refunded, paused) is final. A server or gateway error is not.
+        if isinstance(exc, NameAIAPIError) and (exc.status_code < 500 or (exc.status_code == 503 and exc.code)):
+            raise
         raise ToolError(
-            "name.ai did not answer in time. The purchase may have gone through. To find out safely, call this "
+            "name.ai did not confirm this purchase. It may have gone through. To find out safely, call this "
             f'tool again with exactly the same arguments and idempotency_key "{idempotency_key}": it will not charge twice.'
         ) from exc
 

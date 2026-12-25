@@ -85,13 +85,21 @@ def test_buying_sends_the_idempotency_key(call, nameai):
     assert nameai.calls("POST", f"{AM}/orders")[0].headers["idempotency-key"] == KEY
 
 
-@pytest.mark.parametrize("failure", [httpx.ReadTimeout("slow"), (503, {"error": "Buying is paused.", "code": "unavailable"})])
+@pytest.mark.parametrize(
+    "failure",
+    [
+        httpx.ReadTimeout("slow"),
+        httpx.Response(504, text="<html>gateway</html>"),
+        (500, {"error": "No further charge was made.", "code": "internal_error"}),
+        (503, {"error": "Buying is paused.", "code": "unavailable"}),
+    ],
+)
 def test_a_purchase_is_never_repeated_by_the_server(call, nameai, failure):
     nameai.on("POST", f"{AM}/orders", failure)
     is_error, text = call("buy_domain", domain="quietharbor.com", expected_price_cents=2900, idempotency_key=KEY)
     assert is_error
     assert len(nameai.calls("POST", f"{AM}/orders")) == 1
-    if isinstance(failure, Exception):
+    if not (isinstance(failure, tuple) and failure[0] == 503):
         assert KEY in text and "may have gone through" in text
     else:
         assert "Buying is paused." in text
