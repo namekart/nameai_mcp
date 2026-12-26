@@ -21,7 +21,8 @@ def test_both_metadata_paths_agree(web):
     with_path = web.get("/.well-known/oauth-protected-resource/mcp").json()
     root = web.get("/.well-known/oauth-protected-resource").json()
     assert root["resource"] == with_path["resource"] == "https://mcp.name.ai/mcp"
-    assert [u.rstrip("/") for u in with_path["authorization_servers"]] == root["authorization_servers"]
+    # Exactly the issuer name.ai publishes: strict clients refuse to sign in over a trailing "/".
+    assert with_path["authorization_servers"] == root["authorization_servers"] == ["https://name.ai"]
     assert root["scopes_supported"] == with_path["scopes_supported"] == scopes.SUPPORTED
 
 
