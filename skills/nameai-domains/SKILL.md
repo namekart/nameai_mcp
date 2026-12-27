@@ -1,17 +1,17 @@
 ---
 name: nameai-domains
-description: Search domain availability, look up WHOIS, and get TLD registration pricing and requirements on Name.ai — via its MCP server or public REST API, no authentication required.
+description: Find, buy and sell domain names on Name.ai through its MCP server (sign-in required), or search availability, WHOIS and TLD prices through its public REST API.
 ---
 
 # Name.ai domains skill
 
-Name.ai is an AI-first domain platform. This skill covers checking whether a
-domain is available, looking up WHOIS records, and getting registration
-pricing and registry requirements for a TLD.
+Name.ai is an AI-first domain platform. This skill covers finding, buying and
+selling domains, WHOIS records, and registration prices and rules for a TLD.
 
 ## Preferred: connect to the MCP server
 
-Remote Streamable HTTP MCP server, no install and no API key:
+Remote Streamable HTTP MCP server. No install and no API key: the user signs in
+with their name.ai account and picks what the connection may do.
 
 ```json
 {
@@ -24,12 +24,13 @@ Remote Streamable HTTP MCP server, no install and no API key:
 }
 ```
 
-Tools: `search_premium_domains`, `search_domain`, `whois_lookup`,
-`tld_registration_price`, `tld_requirements`.
+Tools cover lookups, the closeout catalogue, cart and orders, backorders,
+brokerage requests, listings and sales. Buying spends the user's wallet: state
+the names and the price and get a clear yes first.
 
 ## Alternative: plain REST
 
-The same operations as REST endpoints, documented in the OpenAPI 3.1 spec at
+The lookups as REST endpoints, documented in the OpenAPI 3.1 spec at
 https://name.ai/openapi.json:
 
 - `POST https://name.ai/api/domain/search` — body `{"q": "example.ai"}`,
@@ -39,9 +40,9 @@ https://name.ai/openapi.json:
 - `GET https://name.ai/api/pricing/tld?tld=ai&op=register` — USD cents.
 - `GET https://name.ai/api/tlds/{tld}/metadata` — registry requirements.
 
-## Authentication (optional)
+## Authentication for the REST endpoints (optional)
 
-Everything above works anonymously. Marketplace/aftermarket prices on domain
+The REST endpoints above work anonymously; the MCP server does not. Marketplace/aftermarket prices on domain
 search are masked for anonymous callers; to see them, complete the OAuth 2.1
 PKCE flow described at https://name.ai/auth.md and send the access token as
 `Authorization: Bearer <token>`.

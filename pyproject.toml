@@ -1,7 +1,7 @@
 [project]
 name = "nameai-mcp"
-version = "0.1.0"
-description = "Add your description here"
+version = "2.0.0"
+description = "MCP server for name.ai: find, buy and sell domain names"
 readme = "README.md"
 authors = [
     { name = "Rocky4554", email = "kumarraunak085@gmail.com" }
@@ -10,7 +10,9 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.141.1",
     "httpx>=0.28.1",
-    "mcp[cli]>=2.2.0",
+    "mcp[cli]>=2.3.0",
+    "pandas>=2.2",
+    "pydantic>=2.13",
     "uvicorn>=0.52.4",
 ]
 
@@ -20,3 +22,11 @@ nameai-mcp = "nameai_mcp:main"
 [build-system]
 requires = ["uv_build>=0.12.3,<0.13.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
