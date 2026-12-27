@@ -20,6 +20,8 @@ async def charge(tool: str) -> None:
             headers={"authorization": f"Bearer {config.SERVER_KEY}"},
             json={"tool": tool, "token": client.user_token()},
         )
+        if resp.status_code == 403:  # the token was revoked while its check here was still cached
+            raise ToolError("This app is no longer connected to name.ai. Ask the user to reconnect name.ai.")
         resp.raise_for_status()
         decision = resp.json()
     except (httpx.HTTPError, ValueError) as exc:

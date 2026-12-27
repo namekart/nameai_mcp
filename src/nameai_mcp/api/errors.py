@@ -45,6 +45,8 @@ def from_response(resp: httpx.Response) -> NameAIAPIError:
         parts = [f"This connection does not have {level} access to {area}. Ask the user to reconnect name.ai and approve it."]
     elif resp.status_code == 401:
         parts.append("Ask the user to reconnect name.ai.")
+    if code == "kyc_required":
+        parts.append("The user does this on the name.ai website, by placing a backorder there. Then try again.")
     if resp.status_code == 429 and resp.headers.get("retry-after"):
         parts.append(f"Try again in {resp.headers['retry-after']} seconds.")
     if code:

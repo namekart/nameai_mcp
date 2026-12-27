@@ -132,6 +132,19 @@ def test_missing_permission_says_what_to_change(call, nameai):
     assert is_error and "Read access to Cart" in text
 
 
+def test_a_disconnected_app_is_told_to_reconnect(call, nameai):
+    nameai.on("POST", "/api/internal/mcp-usage/consume", (403, {"error": {"code": "unauthenticated", "message": "No."}}))
+    is_error, text = call("whois_lookup", domain="example.com")
+    assert is_error and "reconnect name.ai" in text
+    assert nameai.calls("POST", "/api/tools/whois") == []
+
+
+def test_identity_check_says_where_to_do_it(call, nameai):
+    nameai.on("POST", f"{V1}/backorders", (403, {"error": {"code": "kyc_required", "message": "Verify your identity once to place backorders."}}))
+    is_error, text = call("create_backorder", domain="example.com")
+    assert is_error and "on the name.ai website" in text
+
+
 def test_rate_limit_says_when_to_retry(call, nameai):
     nameai.on("GET", f"{V1}/me", (429, {"error": {"code": "rate_limited", "message": "Slow down."}}, {"retry-after": "12"}))
     is_error, text = call("get_account")
