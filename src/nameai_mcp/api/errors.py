@@ -42,7 +42,7 @@ def from_response(resp: httpx.Response) -> NameAIAPIError:
     scope = extra.pop("required_scope", None)
     if scope in AREAS:
         area, level = AREAS[scope]
-        parts = [f'The user has not allowed this. Ask them to reconnect name.ai and set "{area}" to {level}.']
+        parts = [f"This connection does not have {level} access to {area}. Ask the user to reconnect name.ai and approve it."]
     elif resp.status_code == 401:
         parts.append("Ask the user to reconnect name.ai.")
     if resp.status_code == 429 and resp.headers.get("retry-after"):

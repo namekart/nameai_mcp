@@ -1,9 +1,9 @@
 """OAuth scopes. name.ai decides what a token may do; this list is what clients are told to ask for."""
 
-# The only scope every connection must have. A user can leave every account area off and still connect.
+# The only scope every connection must have. A client may ask for no account area and still connect.
 REQUIRED = ["pricing:read"]
 
-# scope -> (area on the name.ai consent page, level to pick)
+# scope -> (account area, level), for error messages
 AREAS = {
     "offers:read": ("Domain catalogue", "Read"),
     "cart:read": ("Cart", "Read"),

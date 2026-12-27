@@ -129,7 +129,7 @@ def test_an_odd_order_answer_is_still_a_result(call, nameai):
 def test_missing_permission_says_what_to_change(call, nameai):
     nameai.on("GET", f"{AM}/cart", (403, {"error": {"code": "insufficient_scope", "message": "No.", "required_scope": "cart:read"}}))
     is_error, text = call("get_cart")
-    assert is_error and 'set "Cart" to Read' in text
+    assert is_error and "Read access to Cart" in text
 
 
 def test_rate_limit_says_when_to_retry(call, nameai):
