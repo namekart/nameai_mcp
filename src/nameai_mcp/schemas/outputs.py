@@ -114,6 +114,14 @@ class Order(Result):
     items: list[dict[str, Any]] = []
 
 
+class DomainOrderStatus(Result):
+    domain: str
+    in_portfolio: bool
+    expires_at: str | None = None
+    transfer: dict[str, Any] | None = None
+    orders: list[dict[str, Any]] = []
+
+
 # Requests
 class Backorder(Result):
     id: str

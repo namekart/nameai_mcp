@@ -7,7 +7,7 @@ from pydantic import Field
 
 from nameai_mcp.api import account as api
 from nameai_mcp.schemas.inputs import Cents, Domain, Id, IdempotencyKey
-from nameai_mcp.schemas.outputs import Cart, CartItem, CartRemoval, Order
+from nameai_mcp.schemas.outputs import Cart, CartItem, CartRemoval, DomainOrderStatus, Order
 from nameai_mcp.tools.annotations import DESTRUCTIVE, READ, WRITE
 
 
@@ -58,6 +58,21 @@ async def get_order(order_id: Id) -> Order:
     return Order.model_validate(await api.order(order_id))
 
 
+async def get_domain_order_status(domain: Domain) -> DomainOrderStatus:
+    """Show whether a domain is in the user's name.ai account and how their latest register, renew or transfer
+    orders for it went. Use it after the user says they confirmed and paid on name.ai. Nothing is changed.
+
+    An empty `orders` does NOT prove nothing was paid: an order is recorded only after the registrar answers.
+    Never tell the user to pay again; suggest checking again shortly, or their orders on name.ai.
+    Each order has `payment`: created (not paid), paid or captured (money taken), payment_failed,
+    verification_pending (money taken, under review), captured_unfulfilled or refund_pending (money taken, not
+    delivered, a refund is due), partially_refunded, refunded. `result` is pending, held (name.ai staff must act),
+    fulfilled or failed. For a transfer, `fulfilled` only means it was submitted: read `transfer.status`, and it
+    is complete only when that is "completed".
+    """
+    return DomainOrderStatus.model_validate(await api.domain_status(domain))
+
+
 def register(mcp: MCPServer) -> None:
     mcp.tool(title="Show cart", annotations=READ)(get_cart)
     mcp.tool(title="Add to cart", annotations=WRITE)(add_to_cart)
@@ -65,3 +80,4 @@ def register(mcp: MCPServer) -> None:
     mcp.tool(title="Buy a domain", annotations=DESTRUCTIVE)(buy_domain)
     mcp.tool(title="Buy cart items", annotations=DESTRUCTIVE)(buy_cart)
     mcp.tool(title="Order status", annotations=READ)(get_order)
+    mcp.tool(title="Domain order status", annotations=READ)(get_domain_order_status)

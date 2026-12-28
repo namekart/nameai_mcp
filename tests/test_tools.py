@@ -43,6 +43,7 @@ CASES = [
     ("tld_requirements", {"tld": "ai"}, "GET", "/api/tlds/ai/metadata", {}, {"tld": "ai", "minYears": 2}, ("minYears", 2)),
     ("search_domain", {"domain": "acme.ai", "include_alternates": False}, "POST", "/api/domain/search", {"q": "acme.ai"}, httpx.Response(200, text='{"kind":"row","domain":"acme.ai"}\n{"kind":"row","domain":"acme.io"}\n{"kind":"done"}\n'), ("results", [{"domain": "acme.ai"}])),
     ("search_premium_domains", {"keyword": "pay"}, "GET", "/api/market/listings", {"limit": "10", "q": "pay", "tld": "ai"}, {"items": [], "page": {"total": 0}}, ("total", 0)),
+    ("get_domain_order_status", {"domain": "quietharbor.com"}, "GET", f"{V1}/domain-status/quietharbor.com", {}, {"domain": "quietharbor.com", "in_portfolio": True, "orders": []}, ("in_portfolio", True)),
 ]  # fmt: skip
 
 
