@@ -2,9 +2,9 @@
 
 from mcp.server.mcpserver import MCPServer
 
-from nameai_mcp.tools import account, buying, catalogue, listings, lookup, requests
+from nameai_mcp.tools import account, buying, catalogue, dns, listings, lookup, requests
 
-_AREAS = (lookup, account, catalogue, buying, requests, listings)
+_AREAS = (lookup, account, catalogue, buying, requests, listings, dns)
 
 
 def register_all(mcp: MCPServer) -> None:

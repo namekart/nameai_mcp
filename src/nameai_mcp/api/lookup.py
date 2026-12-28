@@ -8,8 +8,8 @@ import httpx
 
 from nameai_mcp.api.client import post_ndjson_rows, request
 
-# RDAP can try several registries before it answers.
-_WHOIS_TIMEOUT = httpx.Timeout(connect=10.0, read=45.0, write=10.0, pool=10.0)
+# For calls where name.ai waits on a registry or registrar.
+_SLOW_TIMEOUT = httpx.Timeout(connect=10.0, read=45.0, write=10.0, pool=10.0)
 
 
 async def search(domain: str) -> list[dict[str, Any]]:
@@ -17,11 +17,18 @@ async def search(domain: str) -> list[dict[str, Any]]:
 
 
 async def whois(domain: str) -> dict:
-    return await request("POST", "/api/tools/whois", body={"domain": domain}, timeout=_WHOIS_TIMEOUT)
+    return await request("POST", "/api/tools/whois", body={"domain": domain}, timeout=_SLOW_TIMEOUT)
 
 
 async def tld_price(tld: str, operation: str) -> dict:
     return await request("GET", "/api/pricing/tld", params={"tld": tld, "op": operation})
+
+
+async def domain_quote(domain: str, years: int) -> dict:
+    # A premium check can wait on the registrar for 30 seconds before name.ai answers.
+    return await request(
+        "GET", "/api/domain/register/quote", params={"domain": domain, "years": years}, timeout=_SLOW_TIMEOUT
+    )
 
 
 async def tld_metadata(tld: str) -> dict:

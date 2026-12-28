@@ -24,6 +24,11 @@ async def me() -> dict:
     return await request("GET", f"{_V1}/me")
 
 
+# DNS
+async def dns_records(domain: str) -> dict:
+    return await request("GET", f"{_V1}/dns/{domain}")
+
+
 # Catalogue
 async def offers(**filters: Any) -> dict:
     params = _set(**filters)

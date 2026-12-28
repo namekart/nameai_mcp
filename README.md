@@ -11,8 +11,9 @@ read, write or do nothing.
 
 | Area | Tools |
 |---|---|
-| Lookups | `search_domain`, `search_premium_domains`, `whois_lookup`, `tld_registration_price`, `tld_requirements` |
+| Lookups | `search_domain`, `search_premium_domains`, `whois_lookup`, `tld_registration_price`, `tld_requirements`, `domain_quote` |
 | Account | `get_account` |
+| DNS | `dns_records` (read only) |
 | Closeout catalogue | `search_catalogue`, `get_catalogue_domain` |
 | Cart and orders | `get_cart`, `add_to_cart`, `remove_from_cart`, `buy_domain`, `buy_cart`, `get_order` |
 | Requests | `list_backorders`, `create_backorder`, `cancel_backorder`, `list_brokerage_requests`, `get_brokerage_request`, `create_brokerage_request` |

@@ -43,6 +43,8 @@ CASES = [
     ("tld_requirements", {"tld": "ai"}, "GET", "/api/tlds/ai/metadata", {}, {"tld": "ai", "minYears": 2}, ("minYears", 2)),
     ("search_domain", {"domain": "acme.ai", "include_alternates": False}, "POST", "/api/domain/search", {"q": "acme.ai"}, httpx.Response(200, text='{"kind":"row","domain":"acme.ai"}\n{"kind":"row","domain":"acme.io"}\n{"kind":"done"}\n'), ("results", [{"domain": "acme.ai"}])),
     ("search_premium_domains", {"keyword": "pay"}, "GET", "/api/market/listings", {"limit": "10", "q": "pay", "tld": "ai"}, {"items": [], "page": {"total": 0}}, ("total", 0)),
+    ("domain_quote", {"domain": "quietharbor.com", "years": 2}, "GET", "/api/domain/register/quote", {"domain": "quietharbor.com", "years": "2"}, {"domain": "quietharbor.com", "years": 2, "sellable": True, "premium": False, "standardTotalMinor": 2598, "standardRenewPerYearMinor": 1499}, ("total_usd", 25.98)),
+    ("dns_records", {"domain": "example.ai"}, "GET", f"{V1}/dns/example.ai", {}, {"domain": "example.ai", "managed": True, "records": [{"type": "A"}]}, ("records", [{"type": "A"}])),
 ]  # fmt: skip
 
 
@@ -188,12 +190,47 @@ def test_html_error_page_does_not_leak(call, nameai):
         ("buy_cart", {"cart_item_ids": [], "idempotency_key": KEY}),
         ("update_my_listing", {"domain": "a.com"}),
         ("no_such_tool", {}),
+        ("dns_records", {"domain": "../me"}),
+        ("domain_quote", {"domain": "a.com", "years": 11}),
     ],
 )
 def test_bad_input_never_reaches_name_ai(rpc, nameai, tool, args):
     payload = rpc("tools/call", {"name": tool, "arguments": args}).json()
     assert "error" in payload or payload["result"]["isError"]
     assert [r.url.path for r in nameai.requests] == ["/api/oauth/introspect"]
+
+
+# Quotes and DNS
+@pytest.mark.parametrize(
+    "answer,total,renewal",
+    [
+        ({"sellable": True, "premium": True, "totalMinor": 500000, "renewMinor": 90000}, 5000.0, 900.0),
+        ({"sellable": True, "premium": True, "contactUs": True, "totalMinor": 500000}, None, None),
+        ({"sellable": False, "premium": False}, None, None),
+        ({"sellable": True, "premium": False, "unverified": True, "standardTotalMinor": 1299}, None, None),
+        ({"sellable": True, "premium": False, "termNotSold": True, "allowedYears": [1]}, None, None),
+        ({"sellable": True, "premium": False, "standardTotalMinor": None}, None, None),
+    ],
+    ids=["premium", "contact-us", "not-sold", "unverified", "term-not-sold", "no-price"],
+)
+def test_quote_prices_only_what_can_be_bought_online(call, nameai, answer, total, renewal):
+    nameai.on("GET", "/api/domain/register/quote", {"domain": "a.com", "years": 1, **answer})
+    is_error, result = call("domain_quote", domain="a.com")
+    assert not is_error, result
+    assert (result["total_usd"], result["renewal_per_year_usd"]) == (total, renewal)
+
+
+def test_no_quote_without_allowance(call, nameai):
+    nameai.on("POST", "/api/internal/mcp-usage/consume", {"allowed": False, "message": "4 searches a day used."})
+    is_error, text = call("domain_quote", domain="a.com")
+    assert is_error and "4 searches" in text
+    assert nameai.calls("GET", "/api/domain/register/quote") == []
+
+
+def test_dns_without_permission_says_what_to_change(call, nameai):
+    nameai.on("GET", f"{V1}/dns/a.com", (403, {"error": {"code": "insufficient_scope", "message": "No.", "required_scope": "dns:read"}}))
+    is_error, text = call("dns_records", domain="a.com")
+    assert is_error and "Read access to DNS records" in text
 
 
 # Lookup allowance

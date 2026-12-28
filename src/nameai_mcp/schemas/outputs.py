@@ -53,6 +53,26 @@ class TldPrice(Result):
     price_usd: float | None = None
 
 
+class DomainQuote(Result):
+    domain: str
+    years: int
+    sellable: bool
+    premium: bool | None = None
+    contact_us: bool = False
+    total_usd: float | None = None
+    renewal_per_year_usd: float | None = None
+    reason: str | None = None
+    allowed_countries: list[str] | None = None
+    allowed_years: list[int] | None = None
+
+
+class DnsRecords(Result):
+    domain: str
+    managed: bool
+    nameservers: list[str] = []
+    records: list[dict[str, Any]] = []
+
+
 class TldRequirements(Result):
     tld: str
     found: bool = True
