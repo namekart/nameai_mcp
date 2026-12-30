@@ -68,8 +68,8 @@ async def get_domain_order_status(domain: Domain) -> DomainOrderStatus:
     verification_pending (money taken, under review), captured_unfulfilled or refund_pending (money taken, not
     delivered, a refund is due), held (name.ai staff must act before delivery), paid_partial (some names in
     the order were delivered, others were not), partially_refunded, refunded. `result` is pending, held (name.ai
-    staff must act), fulfilled or failed. For a transfer, `fulfilled` only means it was submitted: read `transfer.status`, and it
-    is complete only when that is "completed".
+    staff must act), fulfilled or failed. For a transfer, `fulfilled` only means it was submitted: read
+    `transfer.status`, and it is complete only when that is "completed".
     """
     return DomainOrderStatus.model_validate(await api.domain_status(domain))
 
