@@ -207,17 +207,38 @@ def test_bad_input_never_reaches_name_ai(rpc, nameai, tool, args):
         ({"sellable": True, "premium": True, "totalMinor": 500000, "renewMinor": 90000}, 5000.0, 900.0),
         ({"sellable": True, "premium": True, "contactUs": True, "totalMinor": 500000}, None, None),
         ({"sellable": False, "premium": False}, None, None),
-        ({"sellable": True, "premium": False, "unverified": True, "standardTotalMinor": 1299}, None, None),
+        ({"sellable": True, "premium": False, "unconfirmed": True, "standardTotalMinor": 1299}, None, None),
         ({"sellable": True, "premium": False, "termNotSold": True, "allowedYears": [1]}, None, None),
         ({"sellable": True, "premium": False, "standardTotalMinor": None}, None, None),
     ],
-    ids=["premium", "contact-us", "not-sold", "unverified", "term-not-sold", "no-price"],
+    ids=["premium", "contact-us", "not-sold", "unconfirmed", "term-not-sold", "no-price"],
 )
 def test_quote_prices_only_what_can_be_bought_online(call, nameai, answer, total, renewal):
     nameai.on("GET", "/api/domain/register/quote", {"domain": "a.com", "years": 1, **answer})
     is_error, result = call("domain_quote", domain="a.com")
     assert not is_error, result
     assert (result["total_usd"], result["renewal_per_year_usd"]) == (total, renewal)
+
+
+@pytest.mark.parametrize(
+    "answer,premium,contact_us,reason",
+    [
+        ({"premium": False}, None, False, "price_not_confirmed"),
+        ({"premium": True, "contactUs": True, "reason": "premium_unpriceable"}, True, True, "premium_unpriceable"),
+    ],
+    ids=["may-be-premium", "known-premium"],
+)
+def test_a_failed_registrar_check_is_not_shown_as_a_standard_name(call, nameai, answer, premium, contact_us, reason):
+    nameai.on("GET", "/api/domain/register/quote", {"domain": "a.com", "years": 1, "sellable": True, "unconfirmed": True, **answer})
+    is_error, result = call("domain_quote", domain="a.com")
+    assert not is_error, result
+    assert (result["premium"], result["contact_us"], result["reason"], result["total_usd"]) == (premium, contact_us, reason, None)
+
+
+def test_an_estimated_renewal_price_is_marked(call, nameai):
+    nameai.on("GET", "/api/domain/register/quote", {"domain": "a.com", "years": 1, "sellable": True, "premium": True, "totalMinor": 500000, "renewMinor": 500000, "renewalEstimated": True})
+    is_error, result = call("domain_quote", domain="a.com")
+    assert not is_error and result["renewal_estimated"] is True
 
 
 def test_no_quote_without_allowance(call, nameai):

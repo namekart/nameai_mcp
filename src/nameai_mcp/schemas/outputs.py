@@ -61,6 +61,7 @@ class DomainQuote(Result):
     contact_us: bool = False
     total_usd: float | None = None
     renewal_per_year_usd: float | None = None
+    renewal_estimated: bool = False
     reason: str | None = None
     allowed_countries: list[str] | None = None
     allowed_years: list[int] | None = None

@@ -159,7 +159,8 @@ async def domain_quote(
 
     This does NOT check availability: use search_domain first. Prices are before tax; customers billed in India
     pay in INR plus GST. Some extensions have a longer minimum term, so read `years` in the answer. With no
-    `total_usd`, read `reason`: do not guess a price. `premium` names cost more than the usual price. With
+    `total_usd`, read `reason`: do not guess a price. `premium` names cost more than the usual price;
+    null means it could not be checked. `renewal_estimated` true means the renewal price is an estimate. With
     `contact_us` true the name is not sold online; with `sellable` false name.ai does not sell the extension.
     Nothing is reserved or bought, and the price is confirmed again at checkout.
     """
@@ -168,25 +169,26 @@ async def domain_quote(
     premium = bool(data.get("premium"))
     sellable = bool(data.get("sellable"))
     contact_us = bool(data.get("contactUs"))
-    unverified = bool(data.get("unverified"))
+    unconfirmed = bool(data.get("unconfirmed"))  # the registrar check failed or was skipped: it may be premium
     total = data.get("totalMinor") if premium else data.get("standardTotalMinor")
     renewal = data.get("renewMinor") if premium else data.get("standardRenewPerYearMinor")
     reason = data.get("reason")
     if data.get("termNotSold"):
         reason = "term_not_sold"
-    elif unverified:
+    elif unconfirmed and not premium:
         reason = "price_not_confirmed"
     elif sellable and not contact_us and total is None:
         reason = "price_unavailable"
-    priced = sellable and not contact_us and not unverified and not data.get("termNotSold")
+    priced = sellable and not contact_us and not unconfirmed and not data.get("termNotSold")
     return DomainQuote(
         domain=data.get("domain") or domain,
         years=data.get("years") or years,
         sellable=sellable,
-        premium=None if unverified else premium,
+        premium=None if unconfirmed and not premium else premium,
         contact_us=contact_us,
         total_usd=_usd(total) if priced else None,
         renewal_per_year_usd=_usd(renewal) if priced else None,
+        renewal_estimated=priced and bool(data.get("renewalEstimated")),
         reason=reason,
         allowed_countries=data.get("allowedCountries"),
         allowed_years=data.get("allowedYears"),
