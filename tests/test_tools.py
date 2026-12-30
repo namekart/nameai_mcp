@@ -148,6 +148,8 @@ def test_domain_order_status_says_what_must_not_be_guessed(rpc):
         "held (money taken",
         "captured_unfulfilled (money taken, delivery not confirmed",
         "`payment` is about the whole order",
+        "awaiting_balance (part of the price is still to be paid)",
+        "fulfilled, failed or cancelled",
         "completed without `in_portfolio` needs a check",
     ):
         assert part in text

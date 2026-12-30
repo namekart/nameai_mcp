@@ -65,23 +65,27 @@ async def get_domain_order_status(domain: Domain) -> DomainOrderStatus:
 
     `orders` holds up to five orders, newest first, and older ones stay in it. Judge a purchase only by the order
     with the same `type` whose `created_at` is at or after the time the user started checkout. An order is usually
-    recorded only after the registrar answers, so no such order does NOT prove that nothing was paid or that a card was declined.
+    recorded only after the registrar answers, so no such order does NOT
+    prove that nothing was paid or that a card was declined.
     Never tell the user to pay again because of this tool; suggest checking again shortly, or their orders on name.ai.
 
-    `result` is about this domain: pending, held (waiting for name.ai staff), fulfilled or failed.
+    `result` is about this domain: pending, held (waiting for name.ai staff), fulfilled, failed or cancelled (the
+    order was cancelled). failed also covers an order that expired or was refused.
     `payment` is about the whole order, which can hold other domains, and can be null (not known): created (no
-    payment recorded yet), paid or captured (money taken), payment_failed, verification_pending (money taken, under
-    review), held (money taken, name.ai staff must act), captured_unfulfilled (money taken, delivery not confirmed:
-    name.ai will deliver or refund it), refund_pending, paid_partial (some domains delivered, others not),
-    partially_refunded, refunded. While `result` is pending, created or captured can also mean that part of the
-    price is still to be paid, and with refunded that a payment was returned: send the user to their orders on
-    name.ai. If a register or transfer order failed but the domain is now `in_portfolio`, it may have been delivered
+    payment recorded yet), awaiting_balance (part of the price is still to be paid), paid or captured (money taken),
+    payment_failed, verification_pending (money taken, under review), held (money taken, name.ai staff must act),
+    captured_unfulfilled (money taken, delivery not confirmed: name.ai will deliver or refund it), refund_pending,
+    paid_partial (some domains delivered, others not), partially_refunded, refunded. With awaiting_balance, or
+    `result` pending or cancelled beside any payment that took money or returned it, send the user to their orders
+    on name.ai.
+    If a register or transfer order failed but the domain is now `in_portfolio`, it may have been delivered
     after all: say so. For renew and restore go by `result`; `in_portfolio` proves nothing there.
 
     For a transfer, `fulfilled` only means it was submitted. If the newest transfer order is fulfilled, read
-    `transfer.status`: pending, initiated, in_review (the domain's contact may have to approve an email), approved,
-    completed, failed, rejected or cancelled. Say it is complete only when it is completed and `in_portfolio` is
-    true; completed without `in_portfolio` needs a check on name.ai.
+    `transfer.status` (`transfer` can be null, then the status is not known): pending, initiated, in_review (the
+    domain's contact may have to approve an email), approved, completed, failed, rejected or cancelled. Say it is
+    complete only when it is completed and `in_portfolio` is true; completed without `in_portfolio` needs a check on
+    name.ai.
     """
     return DomainOrderStatus.model_validate(await api.domain_status(domain))
 
