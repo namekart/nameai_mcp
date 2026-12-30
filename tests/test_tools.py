@@ -242,6 +242,20 @@ def test_a_slow_quote_is_not_sent_twice(call, nameai):
     assert len(nameai.calls("GET", "/api/domain/register/quote")) == 1
 
 
+def test_a_taken_name_has_no_price_and_says_so(call, nameai):
+    nameai.on("GET", "/api/domain/register/quote", {"domain": "a.com", "years": 1, "sellable": False, "premium": False, "reason": "not_available", "unconfirmed": False})
+    is_error, result = call("domain_quote", domain="a.com")
+    assert not is_error, result
+    assert (result["sellable"], result["premium"], result["reason"], result["total_usd"]) == (False, None, "not_available", None)
+
+
+def test_unreadable_nameservers_are_not_reported_as_hosted_elsewhere(call, nameai):
+    nameai.on("GET", f"{V1}/dns/a.com", {"domain": "a.com", "managed": None, "nameservers": [], "records": []})
+    is_error, result = call("dns_records", domain="a.com")
+    assert not is_error, result
+    assert result["managed"] is None
+
+
 def test_an_estimated_renewal_price_is_marked(call, nameai):
     nameai.on("GET", "/api/domain/register/quote", {"domain": "a.com", "years": 1, "sellable": True, "premium": True, "totalMinor": 500000, "renewMinor": 500000, "renewalEstimated": True})
     is_error, result = call("domain_quote", domain="a.com")

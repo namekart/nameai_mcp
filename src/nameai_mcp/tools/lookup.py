@@ -164,7 +164,8 @@ async def domain_quote(
     confirm it: check that the name is available, then try once more. premium_price_temporarily_unavailable means
     try again shortly, even though `contact_us` is true. `premium` names cost more than the usual price;
     null means it could not be checked. `renewal_estimated` true means the renewal price is an estimate. Otherwise, with
-    `contact_us` true the name is not sold online; with `sellable` false name.ai does not sell the extension.
+    `contact_us` true the name is not sold online; `reason` not_available means the name is already
+    taken; otherwise `sellable` false means name.ai does not sell the extension.
     Nothing is reserved or bought, and the price is confirmed again at checkout.
     """
     await quota.charge("domain_quote")
@@ -187,7 +188,7 @@ async def domain_quote(
         domain=data.get("domain") or domain,
         years=data.get("years") or years,
         sellable=sellable,
-        premium=None if unconfirmed and not premium else premium,
+        premium=None if reason == "not_available" or (unconfirmed and not premium) else premium,
         contact_us=contact_us,
         total_usd=_usd(total) if priced else None,
         renewal_per_year_usd=_usd(renewal) if priced else None,

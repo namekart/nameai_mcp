@@ -69,7 +69,7 @@ class DomainQuote(Result):
 
 class DnsRecords(Result):
     domain: str
-    managed: bool
+    managed: bool | None = None
     nameservers: list[str] = []
     records: list[dict[str, Any]] = []
 
