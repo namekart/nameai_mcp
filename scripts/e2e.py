@@ -103,6 +103,8 @@ async def main() -> None:
         await call("search_domain", domain="quietharbor.ai", include_alternates=False)
         await call("search_premium_domains", keyword="pay", limit=2)
         await call("tld_requirements", tld="ai")
+        await call("domain_quote", domain="nameai-mcp-e2e-check.com")
+        await call("dns_records", expect_error=True, domain="not-mine-example.com")
         page = await call("search_catalogue", limit=2, sort="price-asc")
         await call("get_cart")
         offer = (page or {}).get("offers", [None])[0] if (page or {}).get("offers") else None
