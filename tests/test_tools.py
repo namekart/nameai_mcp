@@ -142,7 +142,8 @@ def test_domain_order_status_says_what_must_not_be_guessed(rpc):
     tools = rpc("tools/list").json()["result"]["tools"]
     text = " ".join(next(t["description"] for t in tools if t["name"] == "get_domain_order_status").split())
     for part in (
-        "whose `created_at` is at or after the time the user paid",
+        "whose `created_at` is at or after the time the user started checkout",
+        "For renew and restore go by `result`",
         "Never tell the user to pay again",
         "held (money taken",
         "captured_unfulfilled (money taken, delivery not confirmed",
