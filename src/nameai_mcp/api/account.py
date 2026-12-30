@@ -78,6 +78,10 @@ async def buy_cart(cart_item_ids: list[str], idempotency_key: str) -> dict:
     return await _buy({"cart": True, "cart_item_ids": cart_item_ids}, idempotency_key)
 
 
+async def domain_status(domain: str) -> dict:
+    return await request("GET", f"{_V1}/domain-status/{domain}")
+
+
 async def order(order_id: str) -> dict:
     return await request("GET", f"{_AFTERMARKET}/orders/{order_id}")
 

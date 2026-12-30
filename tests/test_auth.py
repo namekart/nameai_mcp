@@ -91,4 +91,4 @@ def test_public_pages_stay_public(web):
     assert web.get("/.well-known/mcp").json() == web.get("/.well-known/mcp.json").json()
     card = web.get("/.well-known/mcp/server-card.json").json()
     assert card["auth"]["optional"] is False
-    assert len(card["tools"]) == 26
+    assert len(card["tools"]) == 27

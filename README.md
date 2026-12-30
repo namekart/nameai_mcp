@@ -14,7 +14,7 @@ read, write or do nothing.
 | Lookups | `search_domain`, `search_premium_domains`, `whois_lookup`, `tld_registration_price`, `tld_requirements` |
 | Account | `get_account` |
 | Closeout catalogue | `search_catalogue`, `get_catalogue_domain` |
-| Cart and orders | `get_cart`, `add_to_cart`, `remove_from_cart`, `buy_domain`, `buy_cart`, `get_order` |
+| Cart and orders | `get_cart`, `add_to_cart`, `remove_from_cart`, `buy_domain`, `buy_cart`, `get_order`, `get_domain_order_status` |
 | Requests | `list_backorders`, `create_backorder`, `cancel_backorder`, `list_brokerage_requests`, `get_brokerage_request`, `create_brokerage_request` |
 | Selling | `list_my_listings`, `get_my_listing`, `update_my_listing`, `delist_my_listing`, `relist_my_listing`, `list_my_sales` |
 

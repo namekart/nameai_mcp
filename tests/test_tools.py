@@ -43,6 +43,7 @@ CASES = [
     ("tld_requirements", {"tld": "ai"}, "GET", "/api/tlds/ai/metadata", {}, {"tld": "ai", "minYears": 2}, ("minYears", 2)),
     ("search_domain", {"domain": "acme.ai", "include_alternates": False}, "POST", "/api/domain/search", {"q": "acme.ai"}, httpx.Response(200, text='{"kind":"row","domain":"acme.ai"}\n{"kind":"row","domain":"acme.io"}\n{"kind":"done"}\n'), ("results", [{"domain": "acme.ai"}])),
     ("search_premium_domains", {"keyword": "pay"}, "GET", "/api/market/listings", {"limit": "10", "q": "pay", "tld": "ai"}, {"items": [], "page": {"total": 0}}, ("total", 0)),
+    ("get_domain_order_status", {"domain": "quietharbor.com"}, "GET", f"{V1}/domain-status/quietharbor.com", {}, {"domain": "quietharbor.com", "in_portfolio": True, "orders": []}, ("in_portfolio", True)),
 ]  # fmt: skip
 
 
@@ -123,6 +124,35 @@ def test_an_odd_order_answer_is_still_a_result(call, nameai):
     nameai.on("POST", f"{AM}/orders", (201, {"order_id": "d1", "status": "new_status", "surprise": 1}))
     is_error, result = call("buy_cart", cart_item_ids=["i1"], idempotency_key=KEY)
     assert not is_error and result["surprise"] == 1
+
+
+def test_domain_order_status_passes_every_state_on(call, nameai):
+    orders = [
+        {"type": "transfer", "result": "held", "payment": "held", "order_number": "N2", "created_at": "2026-12-30T08:00:00.000Z"},
+        {"type": "register", "result": "failed", "payment": None, "order_number": "N1", "created_at": "2026-12-01T08:00:00.000Z"},
+    ]
+    transfer = {"status": "in_review", "updated_at": "2026-12-30T08:00:00.000Z"}
+    nameai.on("GET", f"{V1}/domain-status/a.com", {"domain": "a.com", "in_portfolio": False, "expires_at": None, "transfer": transfer, "orders": orders})
+    is_error, result = call("get_domain_order_status", domain="a.com")
+    assert not is_error, result
+    assert result["orders"] == orders and result["transfer"] == transfer
+
+
+def test_domain_order_status_says_what_must_not_be_guessed(rpc):
+    tools = rpc("tools/list").json()["result"]["tools"]
+    text = " ".join(next(t["description"] for t in tools if t["name"] == "get_domain_order_status").split())
+    for part in (
+        "whose `created_at` is at or after the time the user started checkout",
+        "For renew and restore go by `result`",
+        "Never tell the user to pay again",
+        "held (money taken",
+        "captured_unfulfilled (money taken, delivery not confirmed",
+        "`payment` is about the whole order",
+        "awaiting_balance (part of the price is still to be paid)",
+        "fulfilled, failed or cancelled",
+        "completed without `in_portfolio` needs a check",
+    ):
+        assert part in text
 
 
 # Errors

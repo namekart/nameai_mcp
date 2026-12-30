@@ -113,6 +113,7 @@ async def main() -> None:
             await call("add_to_cart", expect_error=True, domain=domain, expected_price_cents=max(1, price - 1))
             await call("buy_domain", expect_error=True, domain=domain, expected_price_cents=max(1, price - 1), idempotency_key=str(uuid.uuid4()))
         await call("get_order", expect_error=True, order_id=str(uuid.uuid4()))
+        await call("get_domain_order_status", domain="not-mine-example.com")
         await call("list_backorders")
         await call("list_brokerage_requests")
         await call("get_brokerage_request", expect_error=True, request_id=str(uuid.uuid4()))
