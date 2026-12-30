@@ -224,7 +224,7 @@ def test_quote_prices_only_what_can_be_bought_online(call, nameai, answer, total
     "answer,premium,contact_us,reason",
     [
         ({"premium": False}, None, False, "price_not_confirmed"),
-        ({"premium": True, "contactUs": True, "reason": "premium_unpriceable"}, True, True, "premium_unpriceable"),
+        ({"premium": True, "contactUs": True, "reason": "premium_unpriceable"}, True, True, "premium_price_temporarily_unavailable"),
     ],
     ids=["may-be-premium", "known-premium"],
 )
@@ -233,6 +233,13 @@ def test_a_failed_registrar_check_is_not_shown_as_a_standard_name(call, nameai, 
     is_error, result = call("domain_quote", domain="a.com")
     assert not is_error, result
     assert (result["premium"], result["contact_us"], result["reason"], result["total_usd"]) == (premium, contact_us, reason, None)
+
+
+def test_a_slow_quote_is_not_sent_twice(call, nameai):
+    nameai.on("GET", "/api/domain/register/quote", httpx.ReadTimeout("slow"))
+    is_error, text = call("domain_quote", domain="a.com")
+    assert is_error and "did not answer" in text
+    assert len(nameai.calls("GET", "/api/domain/register/quote")) == 1
 
 
 def test_an_estimated_renewal_price_is_marked(call, nameai):

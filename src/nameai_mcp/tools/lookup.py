@@ -157,10 +157,13 @@ async def domain_quote(
 ) -> DomainQuote:
     """Get the price of registering one specific domain: the total for the term and the yearly renewal, in USD.
 
+    Pass the name itself without "www" or another subdomain.
     This does NOT check availability: use search_domain first. Prices are before tax; customers billed in India
     pay in INR plus GST. Some extensions have a longer minimum term, so read `years` in the answer. With no
-    `total_usd`, read `reason`: do not guess a price. `premium` names cost more than the usual price;
-    null means it could not be checked. `renewal_estimated` true means the renewal price is an estimate. With
+    `total_usd`, read `reason`: do not guess a price. price_not_confirmed means the registrar did not
+    confirm it: check that the name is available, then try once more. premium_price_temporarily_unavailable means
+    try again shortly, even though `contact_us` is true. `premium` names cost more than the usual price;
+    null means it could not be checked. `renewal_estimated` true means the renewal price is an estimate. Otherwise, with
     `contact_us` true the name is not sold online; with `sellable` false name.ai does not sell the extension.
     Nothing is reserved or bought, and the price is confirmed again at checkout.
     """
@@ -175,8 +178,8 @@ async def domain_quote(
     reason = data.get("reason")
     if data.get("termNotSold"):
         reason = "term_not_sold"
-    elif unconfirmed and not premium:
-        reason = "price_not_confirmed"
+    elif unconfirmed:
+        reason = "premium_price_temporarily_unavailable" if premium else "price_not_confirmed"
     elif sellable and not contact_us and total is None:
         reason = "price_unavailable"
     priced = sellable and not contact_us and not unconfirmed and not data.get("termNotSold")

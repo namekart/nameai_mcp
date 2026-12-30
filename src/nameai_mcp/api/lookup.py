@@ -25,9 +25,14 @@ async def tld_price(tld: str, operation: str) -> dict:
 
 
 async def domain_quote(domain: str, years: int) -> dict:
-    # A premium check can wait on the registrar for 30 seconds before name.ai answers.
+    # A premium check can wait on the registrar for 30 seconds before name.ai answers. Not retried: a second
+    # request would add another registrar check while the first still runs, and outlast most clients.
     return await request(
-        "GET", "/api/domain/register/quote", params={"domain": domain, "years": years}, timeout=_SLOW_TIMEOUT
+        "GET",
+        "/api/domain/register/quote",
+        params={"domain": domain, "years": years},
+        timeout=_SLOW_TIMEOUT,
+        retry=False,
     )
 
 

@@ -48,7 +48,7 @@ matching `tools/` module and a line in its `register()`, then a case in `tests/t
 3. The tool calls the name.ai API with the user's own token plus this server's key. name.ai decides what
    the user may do.
 
-Reads are retried once. Writes are never retried here. Buying needs an `idempotency_key`, so the client can
+Reads are retried once, except `domain_quote`. Writes are never retried here. Buying needs an `idempotency_key`, so the client can
 safely repeat a purchase after a timeout.
 
 ## Configuration
