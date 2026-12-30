@@ -126,6 +126,32 @@ def test_an_odd_order_answer_is_still_a_result(call, nameai):
     assert not is_error and result["surprise"] == 1
 
 
+def test_domain_order_status_passes_every_state_on(call, nameai):
+    orders = [
+        {"type": "transfer", "result": "held", "payment": "held", "order_number": "N2", "created_at": "2026-12-30T08:00:00.000Z"},
+        {"type": "register", "result": "failed", "payment": None, "order_number": "N1", "created_at": "2026-12-01T08:00:00.000Z"},
+    ]
+    transfer = {"status": "in_review", "updated_at": "2026-12-30T08:00:00.000Z"}
+    nameai.on("GET", f"{V1}/domain-status/a.com", {"domain": "a.com", "in_portfolio": False, "expires_at": None, "transfer": transfer, "orders": orders})
+    is_error, result = call("get_domain_order_status", domain="a.com")
+    assert not is_error, result
+    assert result["orders"] == orders and result["transfer"] == transfer
+
+
+def test_domain_order_status_says_what_must_not_be_guessed(rpc):
+    tools = rpc("tools/list").json()["result"]["tools"]
+    text = " ".join(next(t["description"] for t in tools if t["name"] == "get_domain_order_status").split())
+    for part in (
+        "whose `created_at` is at or after the time the user paid",
+        "Never tell the user to pay again",
+        "held (money taken",
+        "captured_unfulfilled (money taken, delivery not confirmed",
+        "`payment` is about the whole order",
+        "completed without `in_portfolio` needs a check",
+    ):
+        assert part in text
+
+
 # Errors
 def test_missing_permission_says_what_to_change(call, nameai):
     nameai.on("GET", f"{AM}/cart", (403, {"error": {"code": "insufficient_scope", "message": "No.", "required_scope": "cart:read"}}))

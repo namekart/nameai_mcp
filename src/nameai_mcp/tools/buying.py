@@ -59,17 +59,28 @@ async def get_order(order_id: Id) -> Order:
 
 
 async def get_domain_order_status(domain: Domain) -> DomainOrderStatus:
-    """Show whether a domain is in the user's name.ai account and how their latest register, renew or transfer
-    orders for it went. Use it after the user says they confirmed and paid on name.ai. Nothing is changed.
+    """Show whether a domain is in the user's name.ai account and how their latest register, renew, restore or
+    transfer orders for it went. Use it after the user says they confirmed and paid on name.ai; for buy_domain and
+    buy_cart purchases use get_order. Nothing is changed.
 
-    An empty `orders` does NOT prove nothing was paid: an order is recorded only after the registrar answers.
-    Never tell the user to pay again; suggest checking again shortly, or their orders on name.ai.
-    Each order has `payment`: created (not paid), paid or captured (money taken), payment_failed,
-    verification_pending (money taken, under review), captured_unfulfilled or refund_pending (money taken, not
-    delivered, a refund is due), held (name.ai staff must act before delivery), paid_partial (some names in
-    the order were delivered, others were not), partially_refunded, refunded. `result` is pending, held (name.ai
-    staff must act), fulfilled or failed. For a transfer, `fulfilled` only means it was submitted: read
-    `transfer.status`, and it is complete only when that is "completed".
+    `orders` holds up to five orders, newest first, and older ones stay in it. Judge a purchase only by the order
+    with the same `type` whose `created_at` is at or after the time the user paid. An order is recorded only after
+    the registrar answers, so no such order does NOT prove that nothing was paid or that a card was declined.
+    Never tell the user to pay again because of this tool; suggest checking again shortly, or their orders on name.ai.
+
+    `result` is about this domain: pending, held (waiting for name.ai staff), fulfilled or failed.
+    `payment` is about the whole order, which can hold other domains, and can be null (not known): created (no
+    payment recorded yet), paid or captured (money taken), payment_failed, verification_pending (money taken, under
+    review), held (money taken, name.ai staff must act), captured_unfulfilled (money taken, delivery not confirmed:
+    name.ai will deliver or refund it), refund_pending, paid_partial (some domains delivered, others not),
+    partially_refunded, refunded. While `result` is pending, created or captured can also mean that part of the
+    price is still to be paid: send the user to their orders on name.ai. If `result` is failed but the purchased
+    domain is now `in_portfolio`, it may have been delivered after all: say so.
+
+    For a transfer, `fulfilled` only means it was submitted. If the newest transfer order is fulfilled, read
+    `transfer.status`: pending, initiated, in_review (the domain's contact may have to approve an email), approved,
+    completed, failed, rejected or cancelled. Say it is complete only when it is completed and `in_portfolio` is
+    true; completed without `in_portfolio` needs a check on name.ai.
     """
     return DomainOrderStatus.model_validate(await api.domain_status(domain))
 
