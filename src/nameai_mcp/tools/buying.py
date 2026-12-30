@@ -69,8 +69,8 @@ async def get_domain_order_status(domain: Domain) -> DomainOrderStatus:
     prove that nothing was paid or that a card was declined.
     Never tell the user to pay again because of this tool; suggest checking again shortly, or their orders on name.ai.
 
-    `result` is about this domain: pending, held (waiting for name.ai staff), fulfilled, failed or cancelled (the
-    order was cancelled). failed also covers an order that expired or was refused.
+    `result` is about this domain: pending, held (waiting for name.ai staff), fulfilled, failed or cancelled (by the
+    user or name.ai, or because it expired unpaid or the payment was refused in review).
     `payment` is about the whole order, which can hold other domains, and can be null (not known): created (no
     payment recorded yet), awaiting_balance (part of the price is still to be paid), paid or captured (money taken),
     payment_failed, verification_pending (money taken, under review), held (money taken, name.ai staff must act),
@@ -78,6 +78,8 @@ async def get_domain_order_status(domain: Domain) -> DomainOrderStatus:
     paid_partial (some domains delivered, others not), partially_refunded, refunded. With awaiting_balance, or
     `result` pending or cancelled beside any payment that took money or returned it, send the user to their orders
     on name.ai.
+    `held` beside refunded means the money went back and staff are no longer working on it; beside
+    partially_refunded, check the orders page.
     If a register or transfer order failed but the domain is now `in_portfolio`, it may have been delivered
     after all: say so. For renew and restore go by `result`; `in_portfolio` proves nothing there.
 
