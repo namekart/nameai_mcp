@@ -17,6 +17,7 @@ AREAS = {
     "listings:read": ("Your listings", "Read"),
     "listings:write": ("Your listings", "Write"),
     "sales:read": ("Your sales", "Read"),
+    "dns:read": ("DNS records", "Read"),
 }
 
 SUPPORTED = [*REQUIRED, *AREAS]

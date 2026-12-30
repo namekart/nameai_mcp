@@ -63,10 +63,11 @@ async def request(
     body: dict[str, Any] | None = None,
     headers: dict[str, str] | None = None,
     timeout: httpx.Timeout | None = None,
+    retry: bool = True,
 ) -> Any:
-    """Call name.ai as the signed-in user. Reads are retried once; a write never is."""
+    """Call name.ai as the signed-in user. Reads are retried once unless `retry` is false; a write never is."""
     kwargs = {"params": params, "json": body, "headers": _headers(headers), "timeout": timeout or TIMEOUT}
-    attempts = 2 if method == "GET" else 1
+    attempts = 2 if method == "GET" and retry else 1
     for attempt in range(1, attempts + 1):
         started = time.monotonic()
         try:

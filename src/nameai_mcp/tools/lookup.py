@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import json
-from typing import Literal
+from typing import Annotated, Literal
 
 from mcp.server.apps import Apps, ResourceCsp
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from pydantic import Field
 
 from nameai_mcp import config, limits
 from nameai_mcp.api import client, lookup as api, quota
 from nameai_mcp.api.errors import NameAIAPIError
 from nameai_mcp.schemas.inputs import Domain, Tld
-from nameai_mcp.schemas.outputs import MarketListing, MarketResults, SearchResults, TldPrice, TldRequirements, Whois
+from nameai_mcp.schemas.outputs import DomainQuote, MarketListing, MarketResults, SearchResults, TldPrice, TldRequirements, Whois
 from nameai_mcp.tools.annotations import READ
 from nameai_mcp.views.market_app_html import MARKET_APP_HTML, MARKET_APP_URI
 from nameai_mcp.views.search_app_html import SEARCH_APP_HTML, SEARCH_APP_URI
@@ -146,6 +147,58 @@ async def tld_registration_price(
     )
 
 
+def _usd(minor: object) -> float | None:
+    return minor / 100 if isinstance(minor, (int, float)) else None
+
+
+async def domain_quote(
+    domain: Domain,
+    years: Annotated[int, Field(ge=1, le=10, description="Years to register for.")] = 1,
+) -> DomainQuote:
+    """Get the price of registering one specific domain: the total for the term and the yearly renewal, in USD.
+
+    Pass the name itself without "www" or another subdomain.
+    This does NOT check availability: use search_domain first. Prices are before tax; customers billed in India
+    pay in INR plus GST. Some extensions have a longer minimum term, so read `years` in the answer. With no
+    `total_usd`, read `reason`: do not guess a price. price_not_confirmed means the registrar did not
+    confirm it: check that the name is available, then try once more. premium_price_temporarily_unavailable means
+    try again shortly, even though `contact_us` is true. `premium` names cost more than the usual price;
+    null means it could not be checked. `renewal_estimated` true means the renewal price is an estimate. Otherwise, with
+    `contact_us` true the name is not sold online; `reason` not_available means the name cannot be
+    registered because it is taken or reserved; otherwise `sellable` false means name.ai does not sell the extension.
+    Nothing is reserved or bought, and the price is confirmed again at checkout.
+    """
+    await quota.charge("domain_quote")
+    data = await api.domain_quote(domain, years)
+    premium = bool(data.get("premium"))
+    sellable = bool(data.get("sellable"))
+    contact_us = bool(data.get("contactUs"))
+    unconfirmed = bool(data.get("unconfirmed"))  # the registrar check failed or was skipped: it may be premium
+    total = data.get("totalMinor") if premium else data.get("standardTotalMinor")
+    renewal = data.get("renewMinor") if premium else data.get("standardRenewPerYearMinor")
+    reason = data.get("reason")
+    if data.get("termNotSold"):
+        reason = "term_not_sold"
+    elif unconfirmed:
+        reason = "premium_price_temporarily_unavailable" if premium else "price_not_confirmed"
+    elif sellable and not contact_us and total is None:
+        reason = "price_unavailable"
+    priced = sellable and not contact_us and not unconfirmed and not data.get("termNotSold")
+    return DomainQuote(
+        domain=data.get("domain") or domain,
+        years=data.get("years") or years,
+        sellable=sellable,
+        premium=None if reason == "not_available" or (unconfirmed and not premium) else premium,
+        contact_us=contact_us,
+        total_usd=_usd(total) if priced else None,
+        renewal_per_year_usd=_usd(renewal) if priced else None,
+        renewal_estimated=priced and bool(data.get("renewalEstimated")),
+        reason=reason,
+        allowed_countries=data.get("allowedCountries"),
+        allowed_years=data.get("allowedYears"),
+    )
+
+
 async def tld_requirements(tld: Tld) -> TldRequirements:
     """Get registration requirements for a TLD: allowed registration period
     range, whether an organization is required, allowed registrant
@@ -204,3 +257,4 @@ def register(mcp: MCPServer) -> None:
     mcp.tool(title="WHOIS lookup", annotations=READ)(whois_lookup)
     mcp.tool(title="TLD registration price", annotations=READ)(tld_registration_price)
     mcp.tool(title="TLD registration requirements", annotations=READ)(tld_requirements)
+    mcp.tool(title="Domain price quote", annotations=READ)(domain_quote)

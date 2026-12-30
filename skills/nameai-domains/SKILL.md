@@ -24,9 +24,10 @@ with their name.ai account and picks what the connection may do.
 }
 ```
 
-Tools cover lookups, the closeout catalogue, cart and orders, backorders,
-brokerage requests, listings and sales. Buying spends the user's wallet: state
-the names and the price and get a clear yes first.
+Tools cover lookups, price quotes, the closeout catalogue, cart and orders,
+backorders, brokerage requests, listings, sales and reading DNS records.
+Buying spends the user's wallet: state the names and the price and get a clear
+yes first.
 
 ## Alternative: plain REST
 

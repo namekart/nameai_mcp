@@ -11,8 +11,9 @@ read, write or do nothing.
 
 | Area | Tools |
 |---|---|
-| Lookups | `search_domain`, `search_premium_domains`, `whois_lookup`, `tld_registration_price`, `tld_requirements` |
+| Lookups | `search_domain`, `search_premium_domains`, `whois_lookup`, `tld_registration_price`, `tld_requirements`, `domain_quote` |
 | Account | `get_account` |
+| DNS | `dns_records` (read only) |
 | Closeout catalogue | `search_catalogue`, `get_catalogue_domain` |
 | Cart and orders | `get_cart`, `add_to_cart`, `remove_from_cart`, `buy_domain`, `buy_cart`, `get_order` |
 | Requests | `list_backorders`, `create_backorder`, `cancel_backorder`, `list_brokerage_requests`, `get_brokerage_request`, `create_brokerage_request` |
@@ -47,7 +48,7 @@ matching `tools/` module and a line in its `register()`, then a case in `tests/t
 3. The tool calls the name.ai API with the user's own token plus this server's key. name.ai decides what
    the user may do.
 
-Reads are retried once. Writes are never retried here. Buying needs an `idempotency_key`, so the client can
+Reads are retried once, except `domain_quote`. Writes are never retried here. Buying needs an `idempotency_key`, so the client can
 safely repeat a purchase after a timeout.
 
 ## Configuration
