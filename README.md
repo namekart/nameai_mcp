@@ -4,8 +4,8 @@ Remote MCP server for [name.ai](https://name.ai). It lets Claude and other MCP c
 domain names for the signed-in user. It covers the same things as the
 [name.ai API](https://name.ai/developers/api-keys), under the same rules. It does not cover the Partner API.
 
-Every tool needs sign-in. The user signs in on name.ai and picks, per area, whether the connection may
-read, write or do nothing.
+Every tool needs sign-in with a name.ai account (OAuth). The user adds the server address, approves on
+name.ai and the tools work. There is no anonymous or free-tier use.
 
 ## Tools
 
@@ -29,7 +29,7 @@ src/nameai_mcp/
   config.py      environment settings
   auth/          token check (verifier), sign-in settings, scopes
   tools/         what the model sees: one module per area
-  api/           calls to name.ai: pooled client, errors, one function per endpoint, lookup allowance
+  api/           calls to name.ai: pooled client, errors, one function per endpoint, lookup limit
   schemas/       tool input and output types (Pydantic)
   cleaning.py    tidies lists from the API (pandas)
   limits.py      limit and cache for search_premium_domains

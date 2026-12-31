@@ -112,7 +112,7 @@ async def whois_lookup(domain: Domain) -> Whois:
     """Look up WHOIS/RDAP registration details for a domain: registrar,
     registrant, creation/expiration dates, nameservers.
 
-    Each user has a small daily or monthly allowance, so look up only what is needed.
+    Lookups are limited per user per minute, so look up only what is needed.
 
     Args:
         domain: A domain name to look up, e.g. "example.com".

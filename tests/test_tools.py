@@ -196,11 +196,11 @@ def test_bad_input_never_reaches_name_ai(rpc, nameai, tool, args):
     assert [r.url.path for r in nameai.requests] == ["/api/oauth/introspect"]
 
 
-# Lookup allowance
+# Lookup limit
 @pytest.mark.parametrize(
-    "answer,message", [({"allowed": False, "message": "3 lookups a day used."}, "3 lookups"), ((500, {}), "unavailable")]
+    "answer,message", [({"allowed": False, "message": "Too many requests."}, "Too many"), ((500, {}), "unavailable")]
 )
-def test_no_lookup_without_allowance(call, nameai, answer, message):
+def test_no_lookup_when_refused(call, nameai, answer, message):
     nameai.on("POST", "/api/internal/mcp-usage/consume", answer)
     is_error, text = call("whois_lookup", domain="example.com")
     assert is_error and message in text
