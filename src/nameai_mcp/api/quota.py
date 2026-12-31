@@ -1,4 +1,4 @@
-"""Per-user limits on the lookup tools, counted by name.ai (mcp_usage in the main app).
+"""Per-user misuse limit on the lookup tools, counted by name.ai (mcp_usage in the main app).
 
 name.ai skips its per-IP limits for this server, so without this nothing would limit WHOIS.
 Fails closed: if the count cannot be taken, the lookup does not run.
